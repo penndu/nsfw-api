@@ -3,6 +3,8 @@
 [![build](https://github.com/arnidan/nsfw-api/actions/workflows/build.yml/badge.svg)](https://github.com/arnidan/nsfw-api/actions/workflows/build.yml)
 [![TypeScript](https://img.shields.io/badge/%3C%2F%3E-TypeScript-%230074c1.svg)](https://www.typescriptlang.org/)
 
+Security notes (including the Dependabot `tar` advisory triage): [SECURITY.md](SECURITY.md)
+
 Wrapper around [NSFWJS](https://github.com/infinitered/nsfwjs) to provide API.
 
 ## Usage

@@ -9,7 +9,8 @@
     "start": "node build/index.js",
     "start-dev": "ts-node --project ./tsconfig.json -T --emit --files src/index.ts",
     "watch": "ts-node-dev -T src/index.ts",
-    "lint": "eslint src/ --ext .js,.ts"
+    "lint": "eslint src/ --ext .js,.ts",
+    "verify:security": "node scripts/verify-no-tar-exposure.mjs"
   },
   "dependencies": {
     "@tensorflow/tfjs-node": "^4.22.0",
