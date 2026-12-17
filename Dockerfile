@@ -12,7 +12,7 @@ RUN npm_config_build_from_source=true yarn install --prod --ignore-engines
 COPY src ./src
 COPY tsconfig.json ./
 
-ARG modelType=default
+ARG modelType=mid
 
 COPY ./models/$modelType ./model
 

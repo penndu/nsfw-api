@@ -11,16 +11,17 @@ Wrapper around [NSFWJS](https://github.com/infinitered/nsfwjs) to provide API.
 
 ### Docker
 
-There are docker images bundled with models v3 from https://github.com/gantman/nsfw_model:
+Docker builds support two current models bundled with NSFWJS 4.4.0:
 
-* `ghcr.io/arnidan/nsfw-api:latest` - bundled with TensorflowJS 299x299 Image Model (better detection, as for me)
-* `ghcr.io/arnidan/nsfw-api:latest-min` - bundled with TensorflowJS Quantized 299x299 Image Model (see [#39](https://github.com/arnidan/nsfw-api/issues/49))
+* `modelType=mid` (default): MobileNetV2Mid, Graph Model, 224×224, about 4.2 MB and the upstream documented ~93% accuracy.
+* `modelType=small`: MobileNetV2, Layers Model, 224×224, about 2.6 MB and ~90% accuracy for the slim image.
 
-Each image is available for `linux/amd64` and `linux/arm64` platforms.
-
+```sh
+docker build --build-arg modelType=mid -t nsfw-api .
+docker run -p 3000:3000 nsfw-api
 ```
-docker run -p 3000:3000 ghcr.io/arnidan/nsfw-api:latest
-```
+
+The previous InceptionV3 models remain available as `modelType=default` (full) and `modelType=min` (quantized). Model type and input size are detected from each local `model.json`, so existing custom builds using those names remain valid.
 
 <details>
     <summary>docker-compose.yml example</summary>
@@ -40,13 +41,53 @@ services:
 
 ### Manual deploy
 
-1. Clone the repo
-2. Download and unpack model from [models repo](https://github.com/gantman/nsfw_model) to `model` folder
-3. `yarn`
-4. `yarn build`
-5. `yarn start`
+1. Clone the repo.
+2. Run `yarn --ignore-engines` (`nsfwjs@4.4.0` declares an exact Node engine instead of a compatible range).
+3. Run `yarn build`.
+4. Run `MODEL_URL=file://models/mid/ yarn start`.
 
-Now app started on port 3000.
+The app listens on port 3000 after the model has loaded and its warm-up prediction has completed.
+
+## Model compatibility
+
+The API endpoints and five-class JSON response are unchanged. **Prediction values are not backward-compatible between InceptionV3 and MobileNetV2/Mid**: deployments that use probability thresholds must recalibrate them against their own validation set. Do not treat the upstream accuracy figures as a guarantee for a specific dataset.
+
+To explicitly run the previous full model:
+
+```sh
+MODEL_URL=file://models/default/ yarn start
+```
+
+`MODEL_SIZE` and `MODEL_TYPE` remain available as manual overrides, but normally are not needed for local models. Node 22 is recommended; the existing utility polyfill also covers the TensorFlow.js APIs removed in Node 24. TensorFlow.js stays on the latest stable 4.22.0 rather than the 4.23 release candidate.
+
+## Supported image formats
+
+Format detection uses file signatures rather than filename extensions or client-provided MIME types.
+
+| Input | Decoder and behavior |
+| --- | --- |
+| JPEG / JPG | TensorFlow.js native decoder; both extensions are the same binary format |
+| PNG | TensorFlow.js native decoder |
+| GIF | First frame |
+| BMP | TensorFlow.js native decoder |
+| ICO | Largest embedded frame; both PNG-compressed icons and raw BMP/DIB icons are supported |
+| WEBP | sharp decoder; first frame for animated WebP |
+
+Alpha is removed before inference. Other formats supported by sharp retain the existing fallback path. Corrupt images and empty ICO files return HTTP 400.
+
+## Performance and verification
+
+The main bottlenecks were InceptionV3 inference, full-resolution normalization before resizing, duplicate concurrent cold loads, and per-image format metadata probing. The implementation now uses the faster mid model, resizes before normalization, caches the in-flight model load, preloads at startup, detects required formats by signature, and always disposes decoded tensors. Batch classification keeps its concurrency limit of 3 to bound native memory use.
+
+```sh
+yarn test
+yarn lint
+yarn benchmark
+# Custom benchmark: 1600×1600 WebP, 7 measured iterations
+BENCHMARK_FORMAT=webp BENCHMARK_SIZE=1600 BENCHMARK_ITERATIONS=7 yarn benchmark
+```
+
+`yarn benchmark` prints JSON containing the runtime, model, workload, cold time, raw warm samples, mean/min/max, tensor count, and predictions.
 
 ## API Methods
 

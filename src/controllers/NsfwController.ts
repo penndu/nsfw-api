@@ -15,14 +15,11 @@ const upload = multer({
 // is runtime-compatible — we just align the type with our express version.
 const uploadSingle = upload.single('image') as unknown as RequestHandler;
 const uploadMany = upload.array('images', 10) as unknown as RequestHandler;
+const sharedClassifier = new NsfwImageClassifier();
 
 @Controller()
 export class NsfwController {
-  classifier: NsfwImageClassifier;
-
-  constructor() {
-    this.classifier = new NsfwImageClassifier();
-  }
+  classifier = sharedClassifier;
 
   @Post('/classify', uploadSingle)
   async classify(request: Request, response: Response) {

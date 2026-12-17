@@ -73,8 +73,8 @@ jobs:
         labels: ${{ steps.meta.outputs.labels }} # optional
         # List of target platforms for build
         platforms: linux/amd64 # optional
-        # Slim variant: models/min (22MB) instead of models/default (85MB)
-        build-args: modelType=min
+        # Slim variant: MobileNetV2 (2.6MB) instead of MobileNetV2Mid (4.2MB)
+        build-args: modelType=small
         # Push is a shorthand for --output=type=registry
         push: true # optional, default is false
         # List of tags, slim-prefixed
